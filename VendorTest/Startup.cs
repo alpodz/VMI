@@ -15,7 +15,7 @@ namespace VendorTest
         public Startup(IConfiguration configuration)
         {
             Configuration = configuration;
-            program.Init(Configuration).GetAwaiter().GetResult();
+            program.Init(Configuration);
         }
 
         public IConfiguration Configuration { get; }

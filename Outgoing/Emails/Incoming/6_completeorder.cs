@@ -14,7 +14,7 @@ public static class completeorder
         if (response == null) return;
         string myappsettingsValue = await new CosmosDB.Config().GetValue("AzureCosmos");
         var DBLocation = new CosmosDB.CosmoObject(myappsettingsValue);
-        var Orders = await DBLocation.PopulateTypeCollection(typeof(Order), response.OrderedOrderID);
+        var Orders = await DBLocation.PopulateCollectionAsync(typeof(Order), response.OrderedOrderID);
         
         // update the order placed
         if (Orders != null && Orders.Count == 1)
@@ -58,7 +58,7 @@ public static class completeorder
                 }
             }
             
-            await DBLocation.SaveCollectionAsync(typeof(Order), Orders);
+            await DBLocation.SaveCollectionAsync(Orders);
         }
 
     }

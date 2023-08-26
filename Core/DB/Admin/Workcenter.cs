@@ -35,6 +35,9 @@
         [Label("Saturday Hours")]
         [DisplayWidth(6)]
 
-        public int SatWorkHours { get; set; }                     
+        public int SatWorkHours { get; set; }   
+        
+        public Availability[] workcenterAvailability { get; set; } = { new Availability() };
     }
+
 }

@@ -25,7 +25,7 @@ public class TTUsageChecker
 
         string myappsettingsValue = await new CosmosDB.Config().GetValue("AzureCosmos");
         var DBLocation = new CosmosDB.CosmoObject(myappsettingsValue);
-        var MainDBCollections = await Base.PopulateMainCollection(DBLocation);
+        var MainDBCollections = await BaseDictionary.PopulateMainCollection(DBLocation);
 
         // only process if these items are set
         if (MainDBCollections == null) return;
@@ -75,7 +75,7 @@ public class TTUsageChecker
 
         // Puts it in the Grid
         objOrder.DateAdminLastNotified = DateTime.Now.Date;
-        await DBLocation.SaveObjectAsync<Order>(objOrder);
+        await DBLocation.SaveObjectAsync(objOrder);
 
         var body = $"{objOrder.Message} {objOrder.VendorPartName} with a Quantity of: {objOrder.TotalAmountOrdered} and is needed by: {objOrder.RequiredBy.GetValueOrDefault(DateTime.MinValue)}";
         if (objPart.DateRequiredBy.GetValueOrDefault(DateTime.MinValue) < DateTime.Now.Date) body += " WARNING: The Date Required is in the Past, we will request the current date plus lead time";

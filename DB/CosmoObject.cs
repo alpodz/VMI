@@ -8,6 +8,7 @@ namespace CosmosDB
 {
     public class CosmoObject : IDBObject
     {
+        #region "Cosmo Unique"
         CosmosClient _client;
         Container? _container;
         Database? _db;
@@ -25,109 +26,110 @@ namespace CosmosDB
 
         private async Task PrepConnection()
         {
-            _db = await _client.CreateDatabaseIfNotExistsAsync("VMI");
-            await _db.DeleteAsync();
+            //_db = await _client.CreateDatabaseIfNotExistsAsync("VMI");
+            //await _db.DeleteAsync();
             _db = await _client.CreateDatabaseIfNotExistsAsync("VMI");
             if (_db == null || ContainerName == null || PartitionKey == null) return;
             _container = await _db.CreateContainerIfNotExistsAsync(ContainerName, "/" + PartitionKey);
         }
 
-        #region Private Generic Methods
-                
-        public async Task SaveCollection(Type type, IList<IBase> col)
-        {
-            foreach (IBase item in col)
-                await Save(type, item, true);
-        }
-
-        private async Task Save(Type type, IBase item, bool listsave)
-        {
-            if (_container == null) return;
-            var BaseItem = (Base)item;
-            if (BaseItem.IsDeleted)
-                await _container.DeleteItemStreamAsync(item.GetPrimaryKeyValue(), new PartitionKey(BaseItem.Partition));
-            if (listsave && !BaseItem.IsDirty && !BaseItem.IsNew) return;
-            using MemoryStream savestream = new();
-            using StreamWriter writer = new(savestream);
-            writer.Write(System.Text.Json.JsonSerializer.Serialize(item, type));
-            writer.Flush();
-            savestream.Position = 0;
-            var upserteditem = await _container.UpsertItemStreamAsync(savestream, new PartitionKey(BaseItem.Partition));
-            BaseItem.IsDirty = false;
-        }
-
         #endregion
 
-        public async Task<IList> PopulateTypeCollection(Type item, String ID = "%")
+        #region Private Methods
+        private async Task Save(IBase item, bool listsave)
+        {
+            if (_container == null || item is not Base baseItem) return;
+            if (baseItem.IsDeleted)
+            {
+                await _container.DeleteItemStreamAsync(item.GetPrimaryKeyValue(), new PartitionKey(baseItem.Partition));
+                return;
+            }
+            if (listsave && !baseItem.IsDirty && !baseItem.IsNew) return;
+            
+            using MemoryStream savestream = new();
+            await using StreamWriter writer = new(savestream);
+
+            await writer.WriteAsync(System.Text.Json.JsonSerializer.Serialize(item, item.GetType()));
+            await writer.FlushAsync();
+            savestream.Position = 0;
+
+            await _container.UpsertItemStreamAsync(savestream, new PartitionKey(baseItem.Partition));
+            baseItem.IsDirty = false;
+        }
+
+        private async Task<IList> PopulateTypeCollection(Type type,String ID = "%")
         {
             var listType = typeof(List<>);
-            var constr = listType.MakeGenericType(item);
-            if (Activator.CreateInstance(constr) is not object actinstance)
-                throw new Exception("The Type: " + item.Name + " has no constructor which has no parameter!");
-            var instance = (IList)actinstance;
-            return await PopulateCollectionAsync(item, constr, instance, ID);
-        }
+            var constr = listType.MakeGenericType(type);
+            var instance = (IList?)Activator.CreateInstance(constr);
+            if (instance == null)
+                throw new Exception("The Type: " + type.Name + " has no constructor which has no parameter!");
 
-        public async Task SaveObjectAsync<T>(IBase item)
-        {
-            await Save(typeof(T), item, false);
-        }
+            var query = ID == "%"
+                ? $"SELECT * FROM _{ContainerName} c WHERE STARTSWITH(c.Partition, '_{type.Name}_')"
+                : $"SELECT * FROM _{ContainerName} c WHERE c.Partition = '_{type.Name}_{ID}' AND c.id = {ID}";
 
-        public async Task<IList> PopulateCollectionAsync(Type type)
-        {
-            return await PopulateTypeCollection(type);
-        }
+            if (_container == null)
+                return instance;
 
-        public async Task SaveCollectionAsync(Type type, IList col)
-        {
-            foreach (IBase item in col)
-                await Save(type, item, true);
-        }
-
-        public async Task<IBase?> GetObjectAsync<T>(string ID)
-        {
-            var col = await PopulateTypeCollection(typeof(T), ID);
-            return (IBase?)(col == null ? default : col[0]);
-        }
-
-        public async Task<IList> PopulateCollectionAsync(Type itemType, Type listType, IList col, string ID)
-        {
-            var query = new QueryDefinition($"SELECT * FROM _{ContainerName} c WHERE c.Partition LIKE '_{itemType.Name}_{ID}'");
-            
-            if (_container == null) 
-                return col;
-            
-            using (FeedIterator iter = this._container.GetItemQueryStreamIterator(query))
+            using (FeedIterator iter = this._container.GetItemQueryStreamIterator(new QueryDefinition(query)))
             {
                 while (iter.HasMoreResults)
                 {
                     using ResponseMessage response = await iter.ReadNextAsync();
                     if (response == null)
-                        return col;
+                        return instance;
 
                     using var reader = new StreamReader(response.Content);
                     String output = await reader.ReadToEndAsync();
                     var obj = JObject.Parse(output);
 
                     if (!obj.TryGetValue("Documents", StringComparison.InvariantCultureIgnoreCase, out var _documents))
-                        return col;
+                        return instance;
 
-                    var result = JsonConvert.DeserializeObject(_documents.ToString(), listType);
-                    
+                    var result = (IList) JsonConvert.DeserializeObject(_documents.ToString(), instance.GetType());
                     if (result == null)
-                        return col;
+                        return instance;
 
-                    var resultList = (IList)result;
-                    foreach (IBase item in resultList)
+                    foreach (IBase item in result)
                     {
                         item.MarkOld();
-                        col.Add(item);
+                        instance.Add(item);
                     }
                 }
             }
 
-            return col;
+            return instance;
         }
+
+        #endregion
+
+        public async Task SaveObjectAsync(IBase item)
+        {
+            await Save(item, false);
+        }
+
+        public async Task<IList<T>> PopulateCollectionAsync<T>(String id = "%")
+        {
+            return (IList<T>)await PopulateTypeCollection(typeof(T), id);
+        }
+
+        public async Task<IList> PopulateCollectionAsync(Type type, String id = "%")
+        {
+            return await PopulateTypeCollection(type, id);
+        }
+
+        public async Task SaveCollectionAsync(IList col)
+        {
+            foreach (IBase item in col)
+                await Save(item, true);
+        }
+
+        public async Task<T?> GetObjectAsync<T>(string ID)
+        {
+            var col = (IList<T>) await PopulateTypeCollection(typeof(T), ID);
+            return col.FirstOrDefault();
+        }                
     }
 
 }

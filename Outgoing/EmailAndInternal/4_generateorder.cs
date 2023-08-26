@@ -20,19 +20,20 @@ public class generateorder
     {
         string myappsettingsValue = await new CosmosDB.Config().GetValue("AzureCosmos");
         var DBLocation = new CosmosDB.CosmoObject(myappsettingsValue);
-        var MainDBCollections = await Base.PopulateMainCollection(DBLocation);
+        //var MainDBCollections = await Base.PopulateMainCollection(DBLocation);
 
         log.LogInformation($"C# queue trigger function processed message: {inorder.CustomerOrderID}");
         // only process if these items are set
-        if (MainDBCollections == null || !inorder.DateOrdered.HasValue || string.IsNullOrEmpty(inorder.PartID) || string.IsNullOrEmpty(inorder.CustomerID) || string.IsNullOrEmpty(inorder.id)) return;
+        //if (MainDBCollections == null || 
+        if (!inorder.DateOrdered.HasValue || string.IsNullOrEmpty(inorder.PartID) || string.IsNullOrEmpty(inorder.CustomerID) || string.IsNullOrEmpty(inorder.id)) return;
 
         if (inorder.VendorOrder)
         {
-            var part = (Part)MainDBCollections[typeof(Part)][inorder.PartID];
-            var PullVendor = (Customer)MainDBCollections[typeof(Customer)][inorder.CustomerID];
+            var part = await DBLocation.GetObjectAsync<Part>(inorder.PartID);
+            var PullVendor = await DBLocation.GetObjectAsync<Customer>(inorder.CustomerID);
             if (PullVendor == null || part == null) return;
 
-            if (!part.Populated) part.PopulateDerivedFields(DBLocation, ref MainDBCollections);
+            //if (!part.Populated) part.PopulateDerivedFields(DBLocation, ref MainDBCollections);
             if (part.AssignedVendorPart == null) return;
 
             inorder.VendorPartName = part.AssignedVendorPart.VendorPartName;

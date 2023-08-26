@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Text.Json.Serialization;
-using System.Linq;
-using DB.Admin;
-using System.Dynamic;
+﻿using DB.Admin;
 using Interfaces;
+using System.Text.Json.Serialization;
 
 namespace DB.Vendor
 {
@@ -25,27 +20,27 @@ namespace DB.Vendor
         public int InStock { get; set; }
 
         #region "Derived Properties"
-        [JsonIgnore]
+        [ReadOnly]
         [DisplayWidth(5)]
         public int OrderedAmt { get; set; }
-        [JsonIgnore]
+        [ReadOnly]
         [DisplayWidth(5)]
         [Label("Avg Daily")]
         public int Daily { get; set; }
-        [JsonIgnore]
+        [ReadOnly]
         [DisplayWidth(5)]
         public int Last15Days { get; set; }
 
-        [JsonIgnore]
+        [ReadOnly]
         [DisplayWidth(8)]
         [Label("Days Inventory")]
         public int DaysLeft { get; set; }
-       
-        [JsonIgnore]
+
+        [ReadOnly]
         [DisplayWidth(10)]
         [Label("Pull Quantity")]
         public int PullQuantity { get; private set; }
-        [JsonIgnore]
+        [ReadOnly]
         [DisplayWidth(8)]
         [Label("Pull Required By")]
         #endregion
@@ -54,10 +49,10 @@ namespace DB.Vendor
         public VendorPart? AssignedVendorPart;
         public bool Populated = false;
 
-        void IBase.PopulateDerivedFields(IDBObject DBLocation, ref Dictionary<Type, Dictionary<String, IBase>> MainDB)
-        {
-            CalculateFields(DBLocation, ref MainDB);
-        }
+        //void IBase.PopulateDerivedFields(IDBObject DBLocation, ref Dictionary<Type, Dictionary<String, IBase>> MainDB)
+        //{
+        //    CalculateFields(DBLocation, ref MainDB);
+        //}
 
         public void CalculateFields(IDBObject  dBObject, ref Dictionary<Type, Dictionary<String, IBase>> MainDB)
         {

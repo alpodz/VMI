@@ -20,6 +20,6 @@ public class processrequiredorder
         if (_Order == null) return;
         ((IBase)_Order).SendOrderService = new CosmosDB.AzureQueue(Environment.GetEnvironmentVariable("AzureWebJobsStorage"), nameof(ExchangedOrders.OutgoingMessageType.generateorder));
         _Order.DateOrdered = DateTime.Now.Date;
-        await DBLocation.SaveObjectAsync<Order>(_Order);
+        await DBLocation.SaveObjectAsync(_Order);
     }
 }

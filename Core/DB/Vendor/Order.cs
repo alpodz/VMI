@@ -6,10 +6,6 @@ namespace DB.Vendor
     // used for both sides (vendor order id is filled in for 'customer')
     public class Order : Base
     {
-        public Order() {
-            Console.WriteLine("Loaded");
-        }
-
         #region "Properties"
         [PartitionKey]
         [PrimaryKey]

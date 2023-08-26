@@ -2,7 +2,7 @@
 namespace DB.Admin
 {
     // WorkCenter Related -- Schedule Exception
-    public class WorkcenterAvailability : Base
+    public class Availability : Base
     {
         [PrimaryKey]
         public string? id { get; set; }

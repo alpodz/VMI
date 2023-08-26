@@ -7,9 +7,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "VendorTest", "VendorTest\Ve
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Functions", "Outgoing\Functions.csproj", "{567F3727-42FF-4434-B817-C46C26BB3A75}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Core", "Core\Core.csproj", "{50DF891E-923E-4818-A425-5DFA354FBA08}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Core", "Core\Core.csproj", "{50DF891E-923E-4818-A425-5DFA354FBA08}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Interfaces", "CoreInterfaces\Interfaces.csproj", "{86299D77-D90E-4FD3-8093-3937894E50A1}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Interfaces", "CoreInterfaces\Interfaces.csproj", "{86299D77-D90E-4FD3-8093-3937894E50A1}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CosmosDB", "DB\CosmosDB.csproj", "{34A06CFD-BB9B-42FF-8431-96CE76DE3933}"
 EndProject

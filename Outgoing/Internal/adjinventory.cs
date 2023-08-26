@@ -21,25 +21,25 @@ namespace Functions.Internal
 
             if (order.VendorOrder)
             {
-                var objPart =(Part) await DBLocation.GetObjectAsync<Part>(order.PartID);
+                var objPart = await DBLocation.GetObjectAsync<Part>(order.PartID);
                 if (objPart == null) return;
                 objPart.InStock += order.TotalAmountOrdered;
                 order.Message = "Vendor - Shipment Arrived.";
-                await DBLocation.SaveObjectAsync<Part>(objPart);
+                await DBLocation.SaveObjectAsync(objPart);
             }
             else
             {
-                var Recipes = await DBLocation.PopulateTypeCollection(typeof(Recipe));
+                var Recipes = await DBLocation.PopulateCollectionAsync(typeof(Recipe));
                 foreach (var objAssocParts in Recipes.Cast<Recipe>().Where(a => a.CreatedPartID == order.PartID))
                 {
-                    var objPart =(Part) await DBLocation.GetObjectAsync<Part>(objAssocParts.PartID);
+                    var objPart = await DBLocation.GetObjectAsync<Part>(objAssocParts.PartID);
                     if (objPart == null) return;
                     objPart.InStock -= objAssocParts.NumberOfParts;
-                    await DBLocation.SaveObjectAsync<Part>(objPart);
+                    await DBLocation.SaveObjectAsync(objPart);
                 }
                 order.Message = "Customer - Shipment Ready.";
             }
-            await DBLocation.SaveObjectAsync<Order>(order);
+            await DBLocation.SaveObjectAsync(order);
 
         }
     }

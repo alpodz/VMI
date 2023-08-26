@@ -14,6 +14,27 @@ public class Base : IBase
     public bool IsDirty = false;
     public bool IsDeleted = false;
 
+    Dictionary<Type, Dictionary<string, IBase>> IBase.MainDBCollections { get => _MainDBCollections; set => _MainDBCollections = value; }
+    IDBObject? IBase.DBLocation { get => _DBLocation; set => _DBLocation = value; }
+
+    IQueueService? IBase.AdjInventoryService { get => _AdjInventoryService; set => _AdjInventoryService = value; }
+    IQueueService? IBase.SendOrderService { get => _SendOrderService; set => _SendOrderService = value; }
+
+    public void MarkDeleted() { IsDeleted = true; }
+    public void MarkOld() { IsNew = false; }
+
+    // Note: This is here so that children can implement
+    //public void PopulateDerivedFields(IDBObject DBLocation, ref Dictionary<Type, Dictionary<String, IBase>> MainDB) { }
+    [DisplayWidth(0)]
+    public string? Partition
+    {
+        get
+        {
+            if (GetKey(GetType(), "PartitionKey") is not PropertyInfo prop) return null;
+            return $"_{GetType().Name}_{prop.GetValue(this)}";
+        }
+    }
+
     #region CustomAttributes
 
     [System.AttributeUsage(System.AttributeTargets.Property)]
@@ -125,6 +146,7 @@ public class Base : IBase
     #endregion
 
     #region Property Related
+
     public static PropertyInfo GetKey(Type item, String TypeOfKey)
     {
         if (item == null)
@@ -210,84 +232,7 @@ public class Base : IBase
         }
     }
 
-    public static void AddtoDBCollection(Type item, Dictionary<String, IBase> instance)
-    {
-        if (item == null) return;
-        if (Activator.CreateInstance(item) is not Base newi) return;
-        if (GetPrimaryKey(item) is not string primarykey) return;
-        if (item.GetRuntimeProperty(primarykey) is not PropertyInfo prop) return;
-        var guid = Guid.NewGuid().ToString();
-        newi.IsDirty = true;
-        prop.SetValue(newi, guid);
-        instance.Add(guid, newi);
-    }
-
     #endregion
-
-    public async static Task<Dictionary<String, IBase>> PopulateDictionary(IDBObject DBLocation, Type item)
-    {
-        var col = await DBLocation.PopulateCollectionAsync(item);
-        return col.Cast<IBase>().ToDictionary(a => a.GetPrimaryKeyValue());
-    }
-
-    public async static Task<Dictionary<Type, Dictionary<String, IBase>>> PopulateMainCollection(IDBObject DBLocation)
-    {
-        var DBClassObjects = Assembly.Load("Core").GetTypes().Where(t => t.IsSubclassOf(typeof(Base)));
-        var MainDBCollections = new Dictionary<Type, Dictionary<String, IBase>>();
-
-        foreach (Type item in DBClassObjects)
-        {
-            MainDBCollections.Add(item, await PopulateDictionary(DBLocation, item));
-            // for some collections, I want to include 'None option'            
-            if (item == typeof(DB.Admin.Workcenter) && !MainDBCollections[typeof(DB.Admin.Workcenter)].ContainsKey("0"))
-            {
-                var DefaultWC = new DB.Admin.Workcenter
-                {
-                    id = "0",
-                    Name = "Shipment From Vendor"
-                };
-                MainDBCollections[typeof(DB.Admin.Workcenter)].Add("0", DefaultWC);
-            }
-        }
-        return MainDBCollections;
-    }
-
-    public async static Task SaveDictionary(IDBObject DBLocation, Type CollectionType, Dictionary<String, IBase> CollectionToSave)
-    {
-        IList col = CollectionToSave.Values.ToList();
-        await DBLocation.SaveCollectionAsync(CollectionType, col);
-    }
-
-    //public static async Task SaveObject(IDBObject DBLocation, Type ObjectType, IBase Obj)
-    //{
-    //    await DBLocation.SaveObject( ObjectType, Obj, false);
-    //}
-
-    //public ICollection Collection(Type Table)
-    //{
-    //    return MainDBCollections[Table].Values;
-    //}
-
-    // Note: This is here so that children can implement
-    public void PopulateDerivedFields(IDBObject DBLocation, ref Dictionary<Type, Dictionary<String, IBase>> MainDB) { }
-    [DisplayWidth(0)]
-    public string? Partition
-    {
-        get
-        {
-            if (GetKey(GetType(), "PartitionKey") is not PropertyInfo prop) return null;
-            return $"_{GetType().Name}_{prop.GetValue(this)}";
-        }
-    }
-
-    Dictionary<Type, Dictionary<string, IBase>> IBase.MainDBCollections { get => _MainDBCollections; set => _MainDBCollections = value; }
-    IDBObject? IBase.DBLocation { get => _DBLocation; set => _DBLocation = value; }
-
-    IQueueService? IBase.AdjInventoryService { get => _AdjInventoryService; set => _AdjInventoryService = value; }
-    IQueueService? IBase.SendOrderService { get => _SendOrderService; set => _SendOrderService = value; }
-
-    public void MarkDeleted() { IsDeleted = true; }
-    public void MarkOld() { IsNew = false; }
 }
 
 

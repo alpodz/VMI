@@ -35,12 +35,12 @@ namespace VendorTest
                 webBuilder.UseStartup<Startup>();
             });
 
-        public async Task Init(IConfiguration configfromstartup)
+        public void Init(IConfiguration configfromstartup)
         {
             Configuration = configfromstartup;
             //DBLocation = new FileObject(Configuration["DBLocation"]);
             DBLocation = new CosmosDB.CosmoObject(Configuration["ConnectionStrings:AzureCosmos"]);
-            MainDBCollections = await Base.PopulateMainCollection(DBLocation);
+            MainDBCollections = BaseDictionary.CreateDictionary();
             SendOrderService = new CosmosDB.AzureQueue(Configuration["AzureWebJobsStorage"], nameof(ExchangedOrders.OutgoingMessageType.generateorder));
             AdjInventoryService = new CosmosDB.AzureQueue(Configuration["AzureWebJobsStorage"], nameof(ExchangedOrders.InternalServices.adjinventory));
         }

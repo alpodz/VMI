@@ -7,11 +7,9 @@
 {
     // Save Form
     await IndexModel.HandleFormCollection(Request.Form);
-    // Reload Collection
-    Program.MainDBCollections = (Dictionary<Type, Dictionary<String, IBase>>) await Base.PopulateMainCollection(Program.DBLocation);
 }
 @{
-    IBase[] rows = IndexModel.GetRows(Request);
+    IBase[] rows = await IndexModel.GetRows(Request);
     if (rows == null) return;
     ViewData["Title"] = IndexModel.CurrentType.Name;
 }
@@ -31,10 +29,11 @@
         @{
             for (var rownum = 0; rownum <= rows.Count() - 1; rownum++)
             {
+                var subcollections = new List<System.Reflection.PropertyInfo>();
                 var row = rows[rownum];
-                ((IBase)row).PopulateDerivedFields(Program.DBLocation, ref Program.MainDBCollections);
+                //((IBase)row).PopulateDerivedFields(Program.DBLocation, ref Program.MainDBCollections);
                 String primaryValue = row.GetPrimaryKeyValue();
-                <div class="row justify-content-md-center">
+                <div class="row justify-content-md-center">                   
                     @foreach (var prop in IndexModel.CurrentTypeProperties)
                     {
                         var width = Base.GetDisplayProperty(prop, typeof(Base.DisplayWidth), "20");
@@ -81,6 +80,11 @@
                                 </select>
                             </div>
                         }
+                        // This is a Property which is a Collection of Base Items (aka Subcollection)
+                        else if (prop.PropertyType.IsArray && typeof(Base).IsAssignableFrom(prop.PropertyType.GetElementType()))
+                        {
+                            subcollections.Add(prop);
+                        }
                         else
                         {
                             string isreadonly = Base.GetAttribute(prop, typeof(System.Text.Json.Serialization.JsonIgnoreAttribute)) || Base.GetAttribute(prop, typeof(Base.ReadOnly)) ? "readonly" : "notreadonly";
@@ -111,18 +115,17 @@
                     }
                 </div>
 
-                var tables = IndexModel.ReferencedTables(IndexModel.CurrentType);
-                    if (tables.Count > 0)
-                    {
-                        <div class="row justify-content-md-center">
-                            @foreach (var table in tables)
-                            {
-                                <div class="col-md-1">
-                                    <a href="/?table=@table.FullName&key=@primaryValue">@table.Name</a>
-                                </div>
-                            }
-                        </div>
-                    }
+                if (subcollections.Count > 0)
+                {
+                    <div class="row justify-content-md-center">
+                        @foreach (var subcollection in subcollections)
+                        {
+                            <div class="col-md-1">
+                                <a href="/?table=@IndexModel.CurrentType.FullName&key=@primaryValue&subcollection=@subcollection.Name">@subcollection.Name</a>
+                            </div>
+                        }
+                    </div>
+                }
 
                 // after loading the object, set the collection
                 rows[rownum].MainDBCollections = Program.MainDBCollections;
@@ -132,7 +135,7 @@
 
             }
         }
-        <input type="hidden" name="_Add_Type" value="@IndexModel.CurrentType.FullName.ToString()" />
+        <input type="hidden" name="_Add_Type" value="@IndexModel.GridType.FullName.ToString()" />
     <button name="_Add" value="Add"><img src="~/images/plus.png" width="20" height="20" /></button>
     <button name="_Save" value="Save"><img src="~/images/pngfind.com-save-icon-png-2201567.png" width="20" height="20" /></button>
     <button name="_Previous_0" value="Previous"><img src="~/images/sort-left.png" width="20" height="20" /></button>

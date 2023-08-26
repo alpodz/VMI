@@ -18,7 +18,7 @@ public class processorder
         if (request == null) return;
         string myappsettingsValue = await new CosmosDB.Config().GetValue("AzureCosmos");
         var DBLocation = new CosmosDB.CosmoObject(myappsettingsValue);
-        var DB = await Base.PopulateMainCollection(DBLocation);
+        var DB = await BaseDictionary.PopulateMainCollection(DBLocation);
 
         // make/schedule orders
         CheckFulfillment(request, DB);
@@ -30,7 +30,7 @@ public class processorder
             order.TotalAmountOrdered = request.OrderedPartTotal;
             order.CustomerOrderID = order.id;
             order.id = Guid.NewGuid().ToString();
-            await DBLocation.SaveObjectAsync<Order>(order);
+            await DBLocation.SaveObjectAsync(order);
         }
         outqueue.Add(request);
     }

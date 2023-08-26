@@ -1,11 +1,4 @@
-﻿using Interfaces;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text.Json.Serialization;
-
-namespace DB.Vendor
+﻿namespace DB.Vendor
 {
     // This makes a Customer a Vendor of a Part
     public class VendorPart : Base, IBase
@@ -34,28 +27,28 @@ namespace DB.Vendor
         [DisplayWidth(10)]
         [Label("Parts Per Case")]
         public int PartsPerCase { get; set; }
-        [JsonIgnore]
+        [ReadOnly]
         [DisplayWidth(10)]
         [Label("Pull Quantity")]
         public int PullQuantity { get; private set; }
-        [JsonIgnore]
+        [ReadOnly]
         [DisplayWidth(10)]
         [Label("Parts In Stock")]
         public int InStock { get; private set; }
-        [JsonIgnore]
+        [ReadOnly]
         [DisplayWidth(8)]
         [Label("Pull Required By")]
         public System.DateTime? DateRequiredBy { get; private set; }
 
-        void IBase.PopulateDerivedFields(IDBObject DBLoc, ref Dictionary<Type, Dictionary<String,IBase> >MainDB)
-        {
-            if (MainDB == null || PartID == null) return;
-            if (!MainDB[typeof(Part)].ContainsKey(PartID)) return;
-            Part objpart = (Part)MainDB[typeof(Part)][PartID];
-            objpart.PopulateDerivedFields(DBLoc, ref MainDB);
-            InStock = objpart.InStock;
-            PullQuantity = objpart.PullQuantity;
-            DateRequiredBy = objpart.DateRequiredBy;
-        }
+        //void IBase.PopulateDerivedFields(IDBObject DBLoc, ref Dictionary<Type, Dictionary<String,IBase> >MainDB)
+        //{
+        //    if (MainDB == null || PartID == null) return;
+        //    if (!MainDB[typeof(Part)].ContainsKey(PartID)) return;
+        //    Part objpart = (Part)MainDB[typeof(Part)][PartID];
+        //    objpart.PopulateDerivedFields(DBLoc, ref MainDB);
+        //    InStock = objpart.InStock;
+        //    PullQuantity = objpart.PullQuantity;
+        //    DateRequiredBy = objpart.DateRequiredBy;
+        //}
     }
 }

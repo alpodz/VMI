@@ -28,7 +28,7 @@ using System.Threading.Tasks;
             log.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
             var appsettings = await new CosmosDB.Config().GetValue("AzureCosmos");
             var DBLocation = new CosmosDB.CosmoObject(appsettings);
-            var Orders = await DBLocation.PopulateTypeCollection(typeof(Order));
+            var Orders = await DBLocation.PopulateCollectionAsync(typeof(Order));
             var config = (Configuration) await DBLocation.GetObjectAsync<Configuration>(nameof(ExchangedOrders.RequiredConfiguration.AdminEmail));
         
             // only process if these items are set
@@ -88,7 +88,7 @@ using System.Threading.Tasks;
 
                     CosmosDB.AzureQueue.SendToService("AzureWebJobsStorage", nameof(ExchangedOrders.OutgoingEmailType.sendadmin), OutgoingQueueMessage);
 
-                    await DBLocation.SaveObjectAsync<Order>(order);
+                    await DBLocation.SaveObjectAsync(order);
                 }               
             }
         }
