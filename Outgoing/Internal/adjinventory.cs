@@ -19,23 +19,23 @@ namespace Functions.Internal
 
             log.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
 
+            var objPart = await DBLocation.GetObjectAsync<Part>(order.PartID);
+            if (objPart == null) return;
+
             if (order.VendorOrder)
             {
-                var objPart = await DBLocation.GetObjectAsync<Part>(order.PartID);
-                if (objPart == null) return;
                 objPart.InStock += order.TotalAmountOrdered;
                 order.Message = "Vendor - Shipment Arrived.";
                 await DBLocation.SaveObjectAsync(objPart);
             }
             else
             {
-                var Recipes = await DBLocation.PopulateCollectionAsync(typeof(Recipe));
-                foreach (var objAssocParts in Recipes.Cast<Recipe>().Where(a => a.CreatedPartID == order.PartID))
+                foreach (var objRecipe in objPart.PartRecipe)
                 {
-                    var objPart = await DBLocation.GetObjectAsync<Part>(objAssocParts.PartID);
-                    if (objPart == null) return;
-                    objPart.InStock -= objAssocParts.NumberOfParts;
-                    await DBLocation.SaveObjectAsync(objPart);
+                    var objAssocPart = await DBLocation.GetObjectAsync<Part>(objRecipe.PartID);
+                    if (objAssocPart == null) return;
+                    objAssocPart.InStock -= order.TotalAmountOrdered;
+                    await DBLocation.SaveObjectAsync(objAssocPart);
                 }
                 order.Message = "Customer - Shipment Ready.";
             }

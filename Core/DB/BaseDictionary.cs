@@ -5,11 +5,11 @@ using System.Reflection;
 public class BaseDictionary
 {
 
-    public static Dictionary<Type, Dictionary<String, IBase>> CreateDictionary()
+    public static Dictionary<Type, Dictionary<String, IBase>> CreateDictionary(Dictionary<string, Type> DBClassObjects)
     {
-        var DBClassObjects = Assembly.Load("Core").GetTypes().Where(t => t.IsSubclassOf(typeof(Base)));
+ //       var DBClassObjects = Assembly.Load("Core").GetTypes().Where(t => t.IsSubclassOf(typeof(Base)));
         var MainDBCollections = new Dictionary<Type, Dictionary<String, IBase>>();
-        foreach (Type item in DBClassObjects)
+        foreach (Type item in DBClassObjects.Values)
             MainDBCollections.Add(item, new Dictionary<string, IBase>());
         return MainDBCollections;
     }
@@ -28,11 +28,15 @@ public class BaseDictionary
         newbase = newi;
     }
 
-    public static void AddtoType(Type item,ref IBase[] instance)
+    public static IBase[] AddtoType(Type item,IBase[] instance)
     {
         AddDynamic(item, out var newbase, out var guid);
-        if (instance == null && newbase != null)
-            instance = new IBase[] { newbase };
+        if (instance == null)
+            if(newbase != null)
+                instance = new IBase[] { newbase };
+            else
+                instance = Array.Empty<IBase>();
+        return instance;
     }
 
     public static void AddtoDBCollection(Type item, Dictionary<String, IBase> instance)

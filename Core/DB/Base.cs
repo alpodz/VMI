@@ -1,30 +1,21 @@
 ﻿using Interfaces;
-using System.Collections;
-using System.Linq.Expressions;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 public class Base : IBase
 {
     private IDBObject? _DBLocation;
-    private Dictionary<Type, Dictionary<String, IBase>> _MainDBCollections = new Dictionary<Type, Dictionary<string, IBase>>();
     public static IQueueService? _SendOrderService;
     public static IQueueService? _AdjInventoryService;
-
     public bool IsNew = true;
     public bool IsDirty = false;
     public bool IsDeleted = false;
-
-    Dictionary<Type, Dictionary<string, IBase>> IBase.MainDBCollections { get => _MainDBCollections; set => _MainDBCollections = value; }
     IDBObject? IBase.DBLocation { get => _DBLocation; set => _DBLocation = value; }
-
     IQueueService? IBase.AdjInventoryService { get => _AdjInventoryService; set => _AdjInventoryService = value; }
     IQueueService? IBase.SendOrderService { get => _SendOrderService; set => _SendOrderService = value; }
-
     public void MarkDeleted() { IsDeleted = true; }
     public void MarkOld() { IsNew = false; }
-
-    // Note: This is here so that children can implement
-    //public void PopulateDerivedFields(IDBObject DBLocation, ref Dictionary<Type, Dictionary<String, IBase>> MainDB) { }
+    public void MarkDirty() {  IsDirty = true; }
     [DisplayWidth(0)]
     public string? Partition
     {
@@ -34,6 +25,7 @@ public class Base : IBase
             return $"_{GetType().Name}_{prop.GetValue(this)}";
         }
     }
+  
 
     #region CustomAttributes
 
@@ -113,39 +105,19 @@ public class Base : IBase
         }
     }
 
-    //public class Label : System.Attribute
-    //{
-    //    readonly String value;
-    //    public Label(String value)
-    //    {
-    //        this.value = value;
-    //    }
-    //    public String GetValue()
-    //    {
-    //        return value;
-    //    }
-    //}
-
-    //[System.AttributeUsage(System.AttributeTargets.Property)]
-    //public class DisplayWidth : System.Attribute
-    //{
-    //    readonly int _width;
-    //    public DisplayWidth(int width)
-    //    {
-    //      this._width = width;
-    //    }
-    //    public int GetWidth()
-    //    {
-    //        return _width;
-    //    }
-    //}
-
     [System.AttributeUsage(System.AttributeTargets.Property)]
     public class ReadOnly : System.Attribute { }
 
     #endregion
 
     #region Property Related
+
+    [UnconditionalSuppressMessage("Don't worry about it", "IL2070")]
+    public static IEnumerable<PropertyInfo> GetProperties(Type entityType)
+    {
+        IEnumerable<PropertyInfo> result = entityType.GetProperties();
+        return result;
+    }
 
     public static PropertyInfo GetKey(Type item, String TypeOfKey)
     {

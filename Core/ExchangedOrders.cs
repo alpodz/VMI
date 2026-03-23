@@ -79,7 +79,7 @@ namespace Core
         {
             processrequiredorder,          //  Re: VENDOR ORDER NEEDED -   Get Response From Admin
             processorder,                   //  ORDER                  -   Receive Vendor Order / Customer Order
-            completeorder,                  //  Re: ORDER              -   Receive Order Response
+            completeorder,                  //  Re: ORDER              -   Receive Order Response // need work
             unknown
         }
 

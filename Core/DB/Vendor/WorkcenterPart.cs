@@ -2,7 +2,7 @@
 
 namespace DB.Vendor
 {
-    public class WorkcenterPart : Base
+    public class WorkcenterPart : Base, IBase
     {
         [PrimaryKey]
         public string? id { get; set; }

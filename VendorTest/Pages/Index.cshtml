@@ -6,12 +6,13 @@
 @if (Request.HasFormContentType)
 {
     // Save Form
-    await IndexModel.HandleFormCollection(Request.Form);
+    await IndexModel.HandleFormCollection(Request);
 }
 @{
-    IBase[] rows = await IndexModel.GetRows(Request);
+    var ProcessRequestor = new ProcessRequest();
+    IBase[] rows = await ProcessRequestor.GetRows(Request);
     if (rows == null) return;
-    ViewData["Title"] = IndexModel.CurrentType.Name;
+    ViewData["Title"] = IndexModel.GridType.Name;
 }
 <form method="POST" name="_Save">
     <div class="container">
@@ -22,7 +23,8 @@
                 {
                     if (IndexModel.IsPrimaryKey(prop)) continue;
                     if (IndexModel.PropertyNotVisible(prop)) continue;
-                    <div class="col-md-1 readonly">@IndexModel.GetLabel(prop)</div>
+                    var width = Base.GetDisplayProperty(prop, typeof(Base.DisplayWidth), "1");
+                    <div class="col-md-@width readonly">@IndexModel.GetLabel(prop)</div>
                 }
             }
         </div>
@@ -36,7 +38,14 @@
                 <div class="row justify-content-md-center">                   
                     @foreach (var prop in IndexModel.CurrentTypeProperties)
                     {
-                        var width = Base.GetDisplayProperty(prop, typeof(Base.DisplayWidth), "20");
+                        // This is a Property which is a Collection of Base Items (aka Subcollection)
+                        if (prop.PropertyType.IsArray && typeof(Base).IsAssignableFrom(prop.PropertyType.GetElementType()))
+                        {
+                            subcollections.Add(prop);
+                            continue;
+                        }
+                        var width = Base.GetDisplayProperty(prop, typeof(Base.DisplayWidth), "1");
+                        var intwidth = int.Parse(width) * 8;
                         if (width == "0") continue;
 
                         String propName = rownum + "_" + prop.Name;
@@ -53,12 +62,13 @@
                             <div class="col-md-1 readonly">
                                 <input type="hidden" name="type" value="@row.GetType().ToString()" />
                                 <input type="hidden" name="id" value="@propValue" />
-                                <input type="submit" name="@(rownum + "_Delete")" value="X" width="20" />
+                                <input type="submit" name="@(rownum + "_Delete")" value="X" width="10" />
                             </div>
                         }
                         else if (Base.GetAttribute(prop, typeof(Base.ForeignKey), out var foreignkey))
                         {
                             Type foreignkeytype = ((Base.ForeignKey)foreignkey).GetName();
+                            Program.MainDBCollections[foreignkeytype] = await BaseDictionary.PopulateDictionary(Program.DBLocation, foreignkeytype);
                             var foreignidproperty = Base.GetPrimary(foreignkeytype);
                             var foreignnameproperty = foreignkeytype.GetProperty("Name");
                             if (foreignnameproperty == null) foreignnameproperty = foreignidproperty;
@@ -80,16 +90,11 @@
                                 </select>
                             </div>
                         }
-                        // This is a Property which is a Collection of Base Items (aka Subcollection)
-                        else if (prop.PropertyType.IsArray && typeof(Base).IsAssignableFrom(prop.PropertyType.GetElementType()))
-                        {
-                            subcollections.Add(prop);
-                        }
                         else
                         {
                             string isreadonly = Base.GetAttribute(prop, typeof(System.Text.Json.Serialization.JsonIgnoreAttribute)) || Base.GetAttribute(prop, typeof(Base.ReadOnly)) ? "readonly" : "notreadonly";
 
-                            <div class="col-md-1 @isreadonly">
+                            <div class="col-md-@width @isreadonly">
                                 @if (prop.PropertyType == typeof(DateTime?))
                                 {
                                     if (@propValue != "")
@@ -103,12 +108,12 @@
                                 }
                                 else if (prop.PropertyType != typeof(bool))
                                 {
-                                    <input type="text" name="@propName" value="@propValue" size=@width @isreadonly />
+                                    <input type="text" name="@propName" value="@propValue" size=@intwidth @isreadonly />
                                 }
                                 else
                                 {
                                     string ischecked = propValue == "True" ? "checked" : "";
-                                    <input type="checkbox" name="@propName" value="True" size=@width @ischecked @isreadonly />
+                                    <input type="checkbox" name="@propName" value="True" size=@intwidth @ischecked @isreadonly />
                                 }
                             </div>
                         }
@@ -120,7 +125,7 @@
                     <div class="row justify-content-md-center">
                         @foreach (var subcollection in subcollections)
                         {
-                            <div class="col-md-1">
+                            <div class="col-md-2">
                                 <a href="/?table=@IndexModel.CurrentType.FullName&key=@primaryValue&subcollection=@subcollection.Name">@subcollection.Name</a>
                             </div>
                         }
@@ -128,7 +133,7 @@
                 }
 
                 // after loading the object, set the collection
-                rows[rownum].MainDBCollections = Program.MainDBCollections;
+                //rows[rownum].MainDBCollections = Program.MainDBCollections;
                 rows[rownum].DBLocation = Program.DBLocation;
                 rows[rownum].SendOrderService = Program.SendOrderService;
                 rows[rownum].AdjInventoryService = Program.AdjInventoryService;

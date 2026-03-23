@@ -45,7 +45,7 @@ public class processorder
         {
             Customer customer = ValidateCustomer(request, DB, incomingOrder);
             Part PartID = ValidatePart(request, DB, incomingOrder);
-            List<WorkcenterPart> workcenters = ValidateWorkCenters(request, DB, incomingOrder, PartID);
+            List<WorkcenterPart> workcenters = ValidateWorkCenters(request, incomingOrder, PartID);
             ValidateRequiredByDate(request, incomingOrder);
 
             if (incomingOrder.Message != string.Empty)
@@ -105,9 +105,10 @@ public class processorder
             incomingOrder.Message += $"Required By Date is invalid {request.RequiredBy} |";
     }
 
-    private static List<WorkcenterPart> ValidateWorkCenters(InProgressOrder request, Dictionary<Type, Dictionary<string, IBase>> DB, Order incomingOrder, Part PartID)
+    private static List<WorkcenterPart> ValidateWorkCenters(InProgressOrder request, Order incomingOrder, Part PartID)
     {
-        var workcenters = DB[typeof(WorkcenterPart)].Cast<WorkcenterPart>().Where(a => a.PartID == PartID.id).OrderBy(a => a.PriorityLevel).ToList();
+        var workcenters = PartID.AssignedWorkCenters.OrderBy(a => a.PriorityLevel).ToList();
+        //        var workcenters = DB[typeof(WorkcenterPart)].Cast<WorkcenterPart>().Where(a => a.PartID == PartID.id).OrderBy(a => a.PriorityLevel).ToList();
         if (workcenters.Count == 0)
             incomingOrder.Message += $"No Workcenters Setup for Part {request.OrderedPartName} |";
         return workcenters;

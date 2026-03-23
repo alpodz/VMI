@@ -5,18 +5,14 @@ using System.Text;
 
 namespace DB.Vendor
 {
-    class Message: Base
+    public class Message: Base
     {
         #region "Properties"
-
+        [PartitionKey]
         [PrimaryKey]
         public string? id { get; set; }      
         public string? MessageText { get; set; }
         public DateTime MessageDate { get; set; }
-
-        [PartitionKey]
-        [ForeignKey(typeof(Order))]
-        public string? OrderID { get; set; }
 
         #endregion
     }

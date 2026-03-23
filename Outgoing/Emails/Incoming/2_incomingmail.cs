@@ -2,6 +2,7 @@ using Core;
 using Microsoft.Azure.WebJobs;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Text.Json.Nodes;
 
 namespace Functions.Emails.Incoming;
 public class incomingmail
@@ -34,8 +35,9 @@ public class incomingmail
             body = Body,
             OrderedOrderID = Subject.Substring(Subject.IndexOf(IncomingMessage), 36)
         };
+        var serialized = System.Text.Json.JsonSerializer.Serialize(IncomingOrder);
 
         if (string.IsNullOrEmpty(IncomingMessage)) return;
-        CosmosDB.AzureQueue.SendToService("AzureWebJobsStorage", IncomingMessage, myQueueItem);
+        CosmosDB.AzureQueue.SendToService("AzureWebJobsStorage", IncomingMessage, serialized);
     }
 }

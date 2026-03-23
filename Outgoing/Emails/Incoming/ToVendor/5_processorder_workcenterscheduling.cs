@@ -62,8 +62,7 @@ public class processorder_workcenterscheduling
         var wk = (Workcenter)DB[typeof(Workcenter)][WorkcenterID];
         if (wk == null) return 0;
 
-        var exp = DB[typeof(Availability)].Values.Cast<Availability>()
-            .FirstOrDefault(a => a.WorkcenterID == WorkcenterID && a.ExceptionDate.Date == DateToSchedule.Date);
+        var exp = wk.workcenterAvailability.FirstOrDefault(a => a.ExceptionDate.Date == DateToSchedule.Date);
         if (exp != null) return exp.HoursAvailable;
 
         // Hours Available

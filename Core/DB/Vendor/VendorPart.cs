@@ -15,31 +15,14 @@
         public string? CustomerID { get; set; }
         [Label("Vendor Part Name")]
         public string? VendorPartName { get; set; }
-        [DisplayWidth(1)]
         [Label("Designated Vendor")]
         public bool DesignatedInd { get; set; }
-        [DisplayWidth(10)]
         [Label("Lead in Days")]
         public int LeadDays { get; set; }
-        [DisplayWidth(10)]
         [Label("Buffer in Days")]
         public int BufferDays { get; set; }
-        [DisplayWidth(10)]
         [Label("Parts Per Case")]
-        public int PartsPerCase { get; set; }
-        [ReadOnly]
-        [DisplayWidth(10)]
-        [Label("Pull Quantity")]
-        public int PullQuantity { get; private set; }
-        [ReadOnly]
-        [DisplayWidth(10)]
-        [Label("Parts In Stock")]
-        public int InStock { get; private set; }
-        [ReadOnly]
-        [DisplayWidth(8)]
-        [Label("Pull Required By")]
-        public System.DateTime? DateRequiredBy { get; private set; }
-
+        public int PartsPerCase { get; set; }   
         //void IBase.PopulateDerivedFields(IDBObject DBLoc, ref Dictionary<Type, Dictionary<String,IBase> >MainDB)
         //{
         //    if (MainDB == null || PartID == null) return;

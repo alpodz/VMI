@@ -11,7 +11,6 @@ namespace DB.Vendor
         [PrimaryKey]
         public string? id { get; set; }
         [Label("Vendor Order")]
-        [DisplayWidth(6)]
         public bool VendorOrder { get; set; }
         [ForeignKey(typeof(Customer))]
         [Label("Customer")]
@@ -24,10 +23,8 @@ namespace DB.Vendor
         [Label("WorkCenter")]
         public string? WorkcenterID { get; set; }
         [Label("Total Ordered")]
-        [DisplayWidth(5)]
         public int TotalAmountOrdered { get; set; }
         [Label("Date Ordered")]
-        [DisplayWidth(6)]
         public DateTime? DateOrdered { 
             get => dateOrdered; 
             set {
@@ -37,10 +34,8 @@ namespace DB.Vendor
             } 
         }
         [Label("Date Scheduled")]
-        [DisplayWidth(6)]
         public DateTime? DateScheduled { get; set; }
         [Label("Date Completed")]
-        [DisplayWidth(6)]
         public DateTime? DateCompleted { 
             get => dateCompleted; 
             set {
@@ -56,9 +51,11 @@ namespace DB.Vendor
         [DisplayWidth(0)]
         public DateTime? DateAdminLastNotified { get; set; }
 
+        [DisplayWidth(0)]
+        public Message[] Messages { get; set; }
+
         [ReadOnly]
-        public string? Message { get; set; }
-        //public string Message { 
+        public string Message { get; set; } 
         //    get
         //    {
         //        return MainDBCollections[typeof(Message)].Values.Cast<Message>().OrderBy(a => a.MessageDate).FirstOrDefault().MessageText;

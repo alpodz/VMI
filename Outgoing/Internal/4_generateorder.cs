@@ -1,5 +1,6 @@
 using Core;
 using DB.Vendor;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Azure.WebJobs;
 using Microsoft.Extensions.Logging;
 using System;
@@ -27,16 +28,16 @@ public class generateorder
         //if (MainDBCollections == null || 
         if (!inorder.DateOrdered.HasValue || string.IsNullOrEmpty(inorder.PartID) || string.IsNullOrEmpty(inorder.CustomerID) || string.IsNullOrEmpty(inorder.id)) return;
 
-        if (inorder.VendorOrder)
-        {
+        if (!inorder.VendorOrder) return;
+        
             var part = await DBLocation.GetObjectAsync<Part>(inorder.PartID);
             var PullVendor = await DBLocation.GetObjectAsync<Customer>(inorder.CustomerID);
             if (PullVendor == null || part == null) return;
 
             //if (!part.Populated) part.PopulateDerivedFields(DBLocation, ref MainDBCollections);
             if (part.AssignedVendorPart == null) return;
-
-            inorder.VendorPartName = part.AssignedVendorPart.VendorPartName;
+            var currentVendor = part.AssignedVendorPart[0];
+            inorder.VendorPartName = currentVendor.VendorPartName;
 
             var OutgoingOrder = new InProgressOrder()
             {
@@ -47,7 +48,7 @@ public class generateorder
             };
             // we're going to push the required by date because perhaps it's 'too late', we'll make it the current date
             var requiredby = part.DateRequiredBy.Value;
-            if (requiredby < DateTime.Now.Date) requiredby = DateTime.Now.Date.AddDays(part.AssignedVendorPart.LeadDays);
+            if (requiredby < DateTime.Now.Date) requiredby = DateTime.Now.Date.AddDays(currentVendor.LeadDays);
 
             OutgoingOrder.RequiredBy = requiredby;
             if (inorder.DateScheduled.HasValue) OutgoingOrder.RequiredBy = inorder.DateScheduled.Value;
@@ -55,7 +56,17 @@ public class generateorder
             if (String.IsNullOrEmpty(OutgoingOrder.to))
                 CosmosDB.AzureQueue.SendToService("AzureWebJobsStorage",  nameof(ExchangedOrders.IncomingMessageType.processorder), OutgoingOrder);
             else
-                CosmosDB.AzureQueue.SendToService("AzureWebJobsStorage", nameof(ExchangedOrders.OutgoingEmailType.sendauto), "My Email Here");
-        }
+                CosmosDB.AzureQueue.SendToService("AzureWebJobsStorage", nameof(ExchangedOrders.OutgoingEmailType.sendauto), ConvertToEmail(OutgoingOrder));
+    }
+
+    private static string ConvertToEmail(InProgressOrder o)
+    {
+        var body = $"Your Customer would like to place an order. Replying to this email will automatically be interpreted that you will be able to complete this order.<BR>Vendor Part Name: {o.OrderedPartName}<BR>Number of Parts:{o.OrderedPartTotal}<BR>Required by Date:{o.RequiredBy}";
+       
+        var subject = ExchangedOrders.SetSubject(ExchangedOrders.OutgoingMessageType.generateorder) + o.OrderedOrderID;
+        var toAddress = o.to;
+
+        var outgoingQueueMessage = $"{toAddress}||{subject}||{body}";
+        return outgoingQueueMessage;
     }
 }

@@ -1,8 +1,10 @@
 ﻿using Interfaces;
 using Microsoft.Azure.Cosmos;
+using Microsoft.Azure.Cosmos.Serialization.HybridRow;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Collections;
+using System.Diagnostics;
 
 namespace CosmosDB
 {
@@ -83,10 +85,9 @@ namespace CosmosDB
                     using var reader = new StreamReader(response.Content);
                     String output = await reader.ReadToEndAsync();
                     var obj = JObject.Parse(output);
-
+                    Debug.WriteLine(System.Text.ASCIIEncoding.Unicode.GetByteCount(output));
                     if (!obj.TryGetValue("Documents", StringComparison.InvariantCultureIgnoreCase, out var _documents))
                         return instance;
-
                     var result = (IList) JsonConvert.DeserializeObject(_documents.ToString(), instance.GetType());
                     if (result == null)
                         return instance;
